@@ -208,3 +208,7 @@ details.acc .acc-body { padding-top: 14px; color: var(--muted); font-size: 15px;
   .hero { padding-top: 44px; }
   .logo-sub { display: none; }
 }
+
+.state-pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0 12px; color: var(--muted); }
+.state-pick select { flex: 1; max-width: 220px; background: var(--bg-3); color: var(--text); border: 1px solid var(--line); border-radius: var(--pill); padding: 10px 16px; font: inherit; }
+.state-pick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

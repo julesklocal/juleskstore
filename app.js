@@ -35,7 +35,10 @@
     subtotal() { return Cart.lines().reduce((s, i) => s + i.product.price * i.qty, 0); },
     clear() { Cart.save([]); }
   };
-  const shippingFor = (sub) => (CFG.freeShippingOver && sub >= CFG.freeShippingOver) || sub === 0 ? 0 : CFG.shippingFlat;
+  let shipState = (function () { try { return sessionStorage.getItem("julesk_state") || ""; } catch (e) { return ""; } })();
+  const cartWeight = () => Cart.lines().reduce((w, l) => w + (l.product.weight || 1) * l.qty, 0);
+  const shippingFor = () => (shipState && window.JULESK_SHIP ? window.JULESK_SHIP.surcharge(shipState, cartWeight()) : 0);
+  const shipNote = (ship) => (!shipState ? "" : ship > 0 ? "We cover the first " + money(CFG.shippingCovered) + ". Shipping to your state adds " + money(ship) + "." : "Shipping is on us.");
 
   function updateCount() {
     document.querySelectorAll("[data-cart-count]").forEach((el) => (el.textContent = Cart.count()));
@@ -179,7 +182,7 @@
               <p>Between sizes? Size up. The adjustable straps dial in the fit.</p>
             </div></details>` : ""}
             <details class="acc"><summary>Shipping &amp; returns</summary><div class="acc-body">
-              Free ground shipping on every order. Ships within 3 business days. Questions? <a href="mailto:${CFG.contactEmail}">${CFG.contactEmail}</a>
+              Shipping is on us up to $9.99. If your address costs more to reach, you cover the difference, shown in your cart before you pay. Ships within 3 business days by ground. Questions? <a href="mailto:${CFG.contactEmail}">${CFG.contactEmail}</a>
             </div></details>
           </div>
         </div>`;
@@ -215,7 +218,7 @@
         return;
       }
       const sub = Cart.subtotal();
-      const ship = shippingFor(sub);
+      const ship = shippingFor();
       const left = CFG.freeShippingOver ? CFG.freeShippingOver - sub : 0;
       root.innerHTML = `
         <div class="cart-layout">
@@ -232,9 +235,10 @@
           <aside class="summary">
             <h2>Order summary</h2>
             <div class="sum-row"><span>Subtotal</span><span>${money(sub)}</span></div>
-            <div class="sum-row"><span>Shipping</span><span>${ship ? money(ship) : "Free"}</span></div>
+            <div class="state-pick"><label for="ship-state">Ship to</label><select id="ship-state"><option value="">Choose state</option>${window.JULESK_SHIP.options(shipState)}</select></div>
+            <div class="sum-row"><span>Shipping</span><span>${!shipState ? "Choose state" : ship ? money(ship) : "Free"}</span></div>
             <div class="sum-row total"><span>Total</span><span>${money(sub + ship)}</span></div>
-            ${left > 0 ? `<div class="ship-note">Add ${money(left)} more for free shipping.</div>` : `<div class="ship-note"></div>`}
+            ${left > 0 ? `<div class="ship-note">Add ${money(left)} more for free shipping.</div>` : `<div class="ship-note">${shipNote(ship)}</div>`}
             <div id="paypal-buttons"></div>
             <div class="pay-note">Pay with PayPal, Venmo, or any debit or credit card. No account needed for cards.</div>
           </aside>
@@ -246,13 +250,19 @@
         render();
       }));
       root.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { Cart.setQty(+b.dataset.rm, 0); render(); }));
-      mountPayPal();
+      root.querySelector("#ship-state").addEventListener("change", (e) => {
+        shipState = e.target.value;
+        try { sessionStorage.setItem("julesk_state", shipState); } catch (err) {}
+        render();
+      });
+      if (shipState) mountPayPal();
+      else document.getElementById("paypal-buttons").innerHTML = '<div class="pay-note">Choose the state you are shipping to and checkout appears here.</div>';
     }
 
     function buildOrder() {
       const lines = Cart.lines();
       const sub = Cart.subtotal();
-      const ship = shippingFor(sub);
+      const ship = shippingFor();
       return {
         intent: "CAPTURE",
         purchase_units: [{
@@ -284,6 +294,11 @@
         if (!window.paypal) { target.innerHTML = `<div class="pay-note">Checkout could not load. Refresh the page or email ${CFG.contactEmail}.</div>`; return; }
         window.paypal.Buttons({
           style: { layout: "vertical", shape: "pill", color: "gold", label: "pay", height: 48 },
+          onShippingAddressChange: (data, actions) => {
+            const a = data.shippingAddress || {};
+            if (a.countryCode && a.countryCode !== "US") return actions.reject();
+            if (a.state && window.JULESK_SHIP.surcharge(a.state, cartWeight()) > shippingFor() + 0.001) return actions.reject();
+          },
           createOrder: (data, actions) => {
             track("begin_checkout", { currency: CFG.currency, value: Cart.subtotal() });
             return actions.order.create(buildOrder());
