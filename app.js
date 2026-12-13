@@ -181,7 +181,7 @@
     document.querySelectorAll(".filter").forEach((b) => b.addEventListener("click", () => { current = b.dataset.c; render(); }));
     render();
 
-    const hero = ["sunset-mosaic", "blue-tide", "kalis-mega-chews"].map(byId);
+    const hero = ["blue-tide", "sunset-mosaic", "kalis-mega-chews"].map(byId);
     document.querySelectorAll("[data-hero]").forEach((el, i) => { el.src = hero[i].image; el.alt = hero[i].name; });
     const band = document.querySelector("[data-band]");
     if (band) { const b = byId("sunny-spot"); band.src = b.image; band.alt = b.name; }
