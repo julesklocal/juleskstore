@@ -219,3 +219,5 @@ details.acc .acc-body { padding-top: 14px; color: var(--muted); font-size: 15px;
 .consent a { color: var(--cream); text-decoration: underline; text-underline-offset: 3px; }
 .consent-btns { display: flex; gap: 10px; }
 .consent .btn { padding: 10px 20px; font-size: 14px; }
+
+.toast:not(.show) { visibility: hidden; }
