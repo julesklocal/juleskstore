@@ -376,3 +376,6 @@
     }
   }
 })();
+
+/* YouTube card: loads the player only after a click */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.yt-play');if(!b)return;var box=b.closest('[data-yt]');if(!box)return;var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(box.getAttribute('data-yt'))+'&autoplay=1&rel=0&playsinline=1';f.title='Remi and Kali on YouTube';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.setAttribute('allowfullscreen','');f.loading='lazy';box.replaceChildren(f);});
