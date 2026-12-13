@@ -10,5 +10,5 @@ window.JULESK_CONFIG = {
   packagingLb: 0.2,
   // Google Analytics 4 measurement ID, like "G-ABC123XYZ". Leave blank to skip.
   gaId: "",
-  contactEmail: "JulesKstoreco@gmail.com"
+  contactEmail: "info@julesk.store"
 };
