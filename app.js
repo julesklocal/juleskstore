@@ -1,4 +1,6 @@
 (function () {
+  // Never run inside someone else's frame (clickjacking protection).
+  if (window.top !== window.self) { try { window.top.location = window.self.location; } catch (e) { document.documentElement.style.display = "none"; } return; }
   const CFG = window.JULESK_CONFIG;
   const PRODUCTS = window.JULESK_PRODUCTS;
   const money = (n) => "$" + Number(n).toFixed(2);
@@ -8,9 +10,20 @@
   /* Cart (saved in the browser) */
   const KEY = "julesk_cart_v1";
   let memCart = [];
+  // Only known products, valid sizes, and whole quantities from 1 to 10 are kept.
+  function clean(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((i) => i && typeof i.id === "string").map((i) => {
+      const p = PRODUCTS.find((x) => x.id === i.id);
+      if (!p) return null;
+      const qty = Math.min(10, Math.max(1, Math.floor(Number(i.qty)) || 1));
+      const size = p.sizes ? (p.sizes.includes(i.size) ? i.size : null) : null;
+      return { id: p.id, size, qty };
+    }).filter(Boolean);
+  }
   const Cart = {
     get() {
-      try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return memCart; }
+      try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return clean(memCart); }
     },
     save(items) {
       memCart = items;
@@ -81,6 +94,7 @@
       <div><h4>Help</h4><ul>
         <li><a href="sizing.html">Size guide</a></li>
         <li><a href="shipping.html">Shipping &amp; returns</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
         <li><a href="mailto:${CFG.contactEmail}">${CFG.contactEmail}</a></li>
       </ul></div>
     </div>
@@ -100,17 +114,45 @@
     toast._t = setTimeout(() => t.classList.remove("show"), 3200);
   }
 
-  /* Analytics (optional) */
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-open-sizing]");
+    if (t) { const d = document.getElementById("sizing"); if (d) d.open = true; }
+  });
+
+  /* ---------- Analytics (optional, only with consent) ---------- */
   function track(name, params) { if (window.gtag) window.gtag("event", name, params || {}); }
-  if (CFG.gaId) {
-    const s = document.createElement("script");
-    s.async = true;
-    s.src = "https://www.googletagmanager.com/gtag/js?id=" + CFG.gaId;
-    document.head.appendChild(s);
+  const CONSENT_KEY = "julesk_consent";
+  const getConsent = () => { try { return localStorage.getItem(CONSENT_KEY); } catch (e) { return null; } };
+  const setConsent = (v) => { try { localStorage.setItem(CONSENT_KEY, v); } catch (e) {} };
+  const browserSaysNo = navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
+  function startAnalytics() {
+    if (!CFG.gaId || window.gtag || browserSaysNo) return;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { dataLayer.push(arguments); };
     gtag("js", new Date());
-    gtag("config", CFG.gaId);
+    gtag("config", CFG.gaId, { anonymize_ip: true, allow_google_signals: false, allow_ad_personalization_signals: false });
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(CFG.gaId);
+    document.head.appendChild(s);
+  }
+  if (CFG.gaId && !browserSaysNo) {
+    const c = getConsent();
+    if (c === "yes") startAnalytics();
+    else if (c !== "no") {
+      document.body.insertAdjacentHTML("beforeend", `
+        <div class="consent" role="dialog" aria-label="Privacy choice">
+          <p>We use Google Analytics to see which pages people visit so we can improve the shop. It only runs if you say yes. <a href="privacy.html">Privacy</a></p>
+          <div class="consent-btns"><button class="btn ghost" data-consent="no">No thanks</button><button class="btn" data-consent="yes">Accept</button></div>
+        </div>`);
+      document.querySelector(".consent").addEventListener("click", (e) => {
+        const v = e.target.getAttribute && e.target.getAttribute("data-consent");
+        if (!v) return;
+        setConsent(v);
+        document.querySelector(".consent").remove();
+        if (v === "yes") startAnalytics();
+      });
+    }
   }
 
   const catLabel = { everyday: "Everyday set", tactical: "Tactical set", toys: "Toy" };
@@ -166,7 +208,7 @@
             <h1>${esc(p.name)}</h1>
             <div class="price-lg">${money(p.price)}</div>
             ${p.sizes ? `
-              <div class="field-label">Size <a href="#sizing" onclick="document.getElementById('sizing').open=true">Size guide</a></div>
+              <div class="field-label">Size <a href="#sizing" data-open-sizing>Size guide</a></div>
               <div class="sizes">${p.sizes.map((s) => `<button class="size" data-size="${s}">${s}</button>`).join("")}</div>` : ""}
             <div class="buy-row">
               <div class="qty"><button data-q="-1" aria-label="Less">−</button><span id="qty">1</span><button data-q="1" aria-label="More">+</button></div>
