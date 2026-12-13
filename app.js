@@ -179,7 +179,7 @@
               <p>Between sizes? Size up. The adjustable straps dial in the fit.</p>
             </div></details>` : ""}
             <details class="acc"><summary>Shipping &amp; returns</summary><div class="acc-body">
-              Ships within 2 business days with tracking. ${CFG.freeShippingOver ? `Free shipping on orders over ${money(CFG.freeShippingOver)}.` : ""} Questions? <a href="mailto:${CFG.contactEmail}">${CFG.contactEmail}</a>
+              Free ground shipping on every order. Ships within 3 business days. Questions? <a href="mailto:${CFG.contactEmail}">${CFG.contactEmail}</a>
             </div></details>
           </div>
         </div>`;
