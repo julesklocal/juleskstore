@@ -203,7 +203,7 @@
       root.innerHTML = `
         <div class="crumbs"><a href="index.html#shop">Shop</a> / ${esc(catLabel[p.category])}</div>
         <div class="product-layout">
-          <div class="product-img"><img src="${p.image}" alt="${esc(p.name)}"></div>
+          <div class="product-img"><img id="mainimg" src="${p.image}" alt="${esc(p.name)}">${(p.images&&p.images.length>1)?`<div class="thumbs">${p.images.map((s,k)=>`<button type="button" class="thumb${k===0?" on":""}" data-src="${s}" aria-label="Photo ${k+1}"><img src="${s}" alt=""></button>`).join("")}</div>`:""}</div>
           <div>
             <h1>${esc(p.name)}</h1>
             <div class="price-lg">${money(p.price)}</div>
@@ -379,3 +379,6 @@
 
 /* YouTube card: loads the player only after a click */
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.yt-play');if(!b)return;var box=b.closest('[data-yt]');if(!box)return;var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(box.getAttribute('data-yt'))+'&autoplay=1&rel=0&playsinline=1';f.title='Remi and Kali on YouTube';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.setAttribute('allowfullscreen','');f.loading='lazy';box.replaceChildren(f);});
+
+/* Product photo gallery */
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest(".thumb");if(!t)return;var m=document.getElementById("mainimg");if(!m)return;m.src=t.getAttribute("data-src");document.querySelectorAll(".thumb").forEach(function(x){x.classList.toggle("on",x===t);});});

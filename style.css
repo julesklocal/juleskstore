@@ -235,3 +235,12 @@ details.acc .acc-body { padding-top: 14px; color: var(--muted); font-size: 15px;
 .yt-tri:after{content:"";position:absolute;left:25px;top:19px;border-left:19px solid var(--bg);border-top:13px solid transparent;border-bottom:13px solid transparent}
 .yt-label{font-size:.95rem;letter-spacing:.02em}
 @media(max-width:720px){.yt-grid{grid-template-columns:1fr}.yt-player{justify-self:center}}
+
+/* Product gallery */
+.product-img{display:flex;flex-direction:column;align-items:center;gap:16px}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.thumb{all:unset;box-sizing:border-box;width:64px;height:64px;border-radius:50%;overflow:hidden;cursor:pointer;border:2px solid var(--line);opacity:.75;transition:opacity .15s,border-color .15s}
+.thumb:hover{opacity:1}
+.thumb.on{opacity:1;border-color:var(--cream)}
+.thumb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
